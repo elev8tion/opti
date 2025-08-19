@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../widgets/opti_logo.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/schedule_provider.dart';
 import '../../core/theme.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -85,99 +84,136 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       'Sign in to manage your workforce',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: OptiTheme.onBackground.withOpacity(0.6),
+                        color: OptiTheme.onBackground.withValues(alpha: 0.6),
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: OptiTheme.spacingXl),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.email_outlined),
+                    Semantics(
+                      label: 'Email address input field',
+                      hint: 'Enter your email address to sign in',
+                      textField: true,
+                      child: TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your email';
+                          }
+                          if (!value.contains('@')) {
+                            return 'Please enter a valid email';
+                          }
+                          return null;
+                        },
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your email';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Please enter a valid email';
-                        }
-                        return null;
-                      },
                     ),
                     const SizedBox(height: OptiTheme.spacingMd),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _handleLogin(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+                    Semantics(
+                      label: 'Password input field',
+                      hint: 'Enter your password to sign in',
+                      textField: true,
+                      obscured: _obscurePassword,
+                      child: TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _handleLogin(),
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: Semantics(
+                            label: _obscurePassword 
+                                ? 'Show password' 
+                                : 'Hide password',
+                            hint: _obscurePassword 
+                                ? 'Tap to reveal password characters' 
+                                : 'Tap to hide password characters',
+                            button: true,
+                            child: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
                           ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
                         ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your password';
+                          }
+                          if (value.length < 6) {
+                            return 'Password must be at least 6 characters';
+                          }
+                          return null;
+                        },
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your password';
-                        }
-                        if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
-                        }
-                        return null;
-                      },
                     ),
                     const SizedBox(height: OptiTheme.spacingSm),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          // TODO: Implement forgot password
-                        },
-                        child: const Text('Forgot Password?'),
+                      child: Semantics(
+                        label: 'Forgot password',
+                        hint: 'Tap to reset your password',
+                        button: true,
+                        child: TextButton(
+                          onPressed: () {
+                            // TODO: Implement forgot password
+                          },
+                          child: const Text('Forgot Password?'),
+                        ),
                       ),
                     ),
                     const SizedBox(height: OptiTheme.spacingLg),
-                    ElevatedButton(
-                      onPressed: _isLoading ? null : _handleLogin,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                    Semantics(
+                      label: _isLoading ? 'Signing in' : 'Sign in button',
+                      hint: _isLoading ? 'Please wait while signing in' : 'Tap to sign in with your credentials',
+                      button: true,
+                      enabled: !_isLoading,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _handleLogin,
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
-                              ),
-                            )
-                          : const Text('Sign In'),
+                              )
+                            : const Text('Sign In'),
+                      ),
                     ),
                     const SizedBox(height: OptiTheme.spacingMd),
-                    OutlinedButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () => context.go('/register'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
+                    Semantics(
+                      label: 'Create account button',
+                      hint: 'Tap to navigate to registration screen',
+                      button: true,
+                      enabled: !_isLoading,
+                      child: OutlinedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => context.go('/register'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                        ),
+                        child: const Text('Create Account'),
                       ),
-                      child: const Text('Create Account'),
                     ),
                     const SizedBox(height: OptiTheme.spacingXl),
                     Row(
@@ -186,7 +222,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Container(
                           height: 1,
                           width: 50,
-                          color: OptiTheme.onBackground.withOpacity(0.2),
+                          color: OptiTheme.onBackground.withValues(alpha: 0.2),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -195,28 +231,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             'OR',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: OptiTheme.onBackground.withOpacity(0.6),
+                              color: OptiTheme.onBackground.withValues(alpha: 0.6),
                             ),
                           ),
                         ),
                         Container(
                           height: 1,
                           width: 50,
-                          color: OptiTheme.onBackground.withOpacity(0.2),
+                          color: OptiTheme.onBackground.withValues(alpha: 0.2),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: OptiTheme.spacingLg),
-                    TextButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () async {
-                              final scheduleProvider = context.read<ScheduleProvider>();
-                              await scheduleProvider.loadMockData();
-                              if (!mounted) return;
-                              context.go('/');
-                            },
-                      child: const Text('Continue with Demo Account'),
                     ),
                   ],
                 ),

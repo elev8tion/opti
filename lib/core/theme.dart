@@ -163,11 +163,11 @@ class OptiTheme {
           fontFamily: 'Inter',
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: onSurface.withOpacity(0.6),
+          color: onSurface.withValues(alpha: 0.6),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: primary.withOpacity(0.1),
+        backgroundColor: primary.withValues(alpha: 0.1),
         selectedColor: primary,
         secondarySelectedColor: secondary,
         padding: const EdgeInsets.symmetric(
@@ -193,7 +193,7 @@ class OptiTheme {
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
         selectedItemColor: primary,
-        unselectedItemColor: onSurface.withOpacity(0.6),
+        unselectedItemColor: onSurface.withValues(alpha: 0.6),
         selectedLabelStyle: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 12,
@@ -208,7 +208,7 @@ class OptiTheme {
         elevation: 0,
       ),
       dividerTheme: DividerThemeData(
-        color: primary.withOpacity(0.1),
+        color: primary.withValues(alpha: 0.1),
         thickness: 1,
         space: spacingMd,
       ),
@@ -336,8 +336,6 @@ class OptiTheme {
         onSecondary: onSecondary,
         onSurface: darkOnSurface,
         onError: Colors.white,
-        background: darkBackground,
-        onBackground: darkOnBackground,
       ),
       scaffoldBackgroundColor: darkBackground,
       appBarTheme: const AppBarTheme(

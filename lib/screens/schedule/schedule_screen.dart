@@ -34,18 +34,20 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void initState() {
     super.initState();
     _selectedDay = _focusedDay;
-    // Load mock data when screen initializes
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ScheduleProvider>().loadMockData();
-    });
+    // Data is now loaded from Supabase in ScheduleProvider constructor
   }
   
+  // Cache departments to avoid recomputation
+  List<String>? _cachedDepartments;
   List<String> _getUniqueDepartments(ScheduleProvider provider) {
-    final departments = <String>{};
-    for (var shift in provider.availableShifts) {
-      departments.add(shift.department);
+    if (_cachedDepartments == null) {
+      final departments = <String>{};
+      for (var shift in provider.availableShifts) {
+        departments.add(shift.department);
+      }
+      _cachedDepartments = departments.toList()..sort();
     }
-    return departments.toList()..sort();
+    return _cachedDepartments!;
   }
   
   List<ShiftAssignment> _getFilteredAssignments(
@@ -76,61 +78,86 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         title: const Text('Schedule'),
         titleSpacing: 0,
         centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            context.read<AppStateProvider>().setNavigationIndex(0);
-            context.go('/');
-          },
+        leading: Semantics(
+          label: 'Back to home',
+          hint: 'Navigate back to home screen',
+          button: true,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () {
+              context.read<AppStateProvider>().setNavigationIndex(0);
+              context.go('/');
+            },
+          ),
         ),
         actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              switch (value) {
-                case 'export':
-                  _exportSchedule();
-                  break;
-                case 'publish':
-                  _publishSchedule();
-                  break;
-                case 'filter':
-                  _showFilterDialog();
-                  break;
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'filter',
-                child: Row(
-                  children: [
-                    Icon(Icons.filter_list, size: 20),
-                    SizedBox(width: 8),
-                    Text('Filter Schedule'),
-                  ],
+          Semantics(
+            label: 'Schedule options menu',
+            hint: 'View more schedule options like export, publish, and filter',
+            button: true,
+            child: PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: (value) {
+                switch (value) {
+                  case 'export':
+                    _exportSchedule();
+                    break;
+                  case 'publish':
+                    _publishSchedule();
+                    break;
+                  case 'filter':
+                    _showFilterDialog();
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'filter',
+                  child: Semantics(
+                    label: 'Filter schedule',
+                    hint: 'Filter schedule by department or employee',
+                    button: true,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.filter_list, size: 20),
+                        SizedBox(width: 8),
+                        Text('Filter Schedule'),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'export',
-                child: Row(
-                  children: [
-                    Icon(Icons.download, size: 20),
-                    SizedBox(width: 8),
-                    Text('Export Schedule'),
-                  ],
+                PopupMenuItem(
+                  value: 'export',
+                  child: Semantics(
+                    label: 'Export schedule',
+                    hint: 'Export schedule to file',
+                    button: true,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.download, size: 20),
+                        SizedBox(width: 8),
+                        Text('Export Schedule'),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'publish',
-                child: Row(
-                  children: [
-                    Icon(Icons.publish, size: 20),
-                    SizedBox(width: 8),
-                    Text('Publish to Team'),
-                  ],
+                PopupMenuItem(
+                  value: 'publish',
+                  child: Semantics(
+                    label: 'Publish to team',
+                    hint: 'Publish schedule to all team members',
+                    button: true,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.publish, size: 20),
+                        SizedBox(width: 8),
+                        Text('Publish to Team'),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -210,31 +237,37 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           children: [
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                onPressed: scheduleProvider.isGenerating ? null : _generateOptimalSchedule,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xB60F3460),
-                  foregroundColor: OptiTheme.surface,
-                  side: const BorderSide(color: Color(0xB60F3460), width: 1.5),
-                  padding: const EdgeInsets.symmetric(vertical: OptiTheme.spacingMd),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
+              child: Semantics(
+                label: scheduleProvider.isGenerating ? 'Generating schedule' : 'Generate optimal schedule',
+                hint: scheduleProvider.isGenerating ? 'Please wait while generating optimal schedule' : 'Automatically generate an optimal schedule using AI',
+                button: true,
+                enabled: !scheduleProvider.isGenerating,
+                child: ElevatedButton(
+                  onPressed: scheduleProvider.isGenerating ? null : _generateOptimalSchedule,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xB60F3460),
+                    foregroundColor: OptiTheme.surface,
+                    side: const BorderSide(color: Color(0xB60F3460), width: 1.5),
+                    padding: const EdgeInsets.symmetric(vertical: OptiTheme.spacingMd),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
+                    ),
                   ),
+                  child: scheduleProvider.isGenerating
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.auto_awesome),
+                            SizedBox(width: OptiTheme.spacingSm),
+                            Text('Generate Optimal Schedule'),
+                          ],
+                        ),
                 ),
-                child: scheduleProvider.isGenerating
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.auto_awesome),
-                          SizedBox(width: OptiTheme.spacingSm),
-                          Text('Generate Optimal Schedule'),
-                        ],
-                      ),
               ),
             ),
           ],
@@ -283,25 +316,35 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       child: Row(
         children: [
           Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () => _showAddShiftDialog(),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Shift'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xB60F3460),
-                foregroundColor: OptiTheme.surface,
+            child: Semantics(
+              label: 'Add shift',
+              hint: 'Add a new shift for the selected day',
+              button: true,
+              child: ElevatedButton.icon(
+                onPressed: () => _showAddShiftDialog(),
+                icon: const Icon(Icons.add),
+                label: const Text('Add Shift'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xB60F3460),
+                  foregroundColor: OptiTheme.surface,
+                ),
               ),
             ),
           ),
           const SizedBox(width: OptiTheme.spacingSm),
           Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _showShiftSuggestions(),
-              icon: const Icon(Icons.lightbulb_outline),
-              label: const Text('Suggestions'),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xB60F3460)),
-                foregroundColor: const Color(0xB60F3460),
+            child: Semantics(
+              label: 'View shift suggestions',
+              hint: 'Get AI-powered suggestions for optimal shift assignments',
+              button: true,
+              child: OutlinedButton.icon(
+                onPressed: () => _showShiftSuggestions(),
+                icon: const Icon(Icons.lightbulb_outline),
+                label: const Text('Suggestions'),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xB60F3460)),
+                  foregroundColor: const Color(0xB60F3460),
+                ),
               ),
             ),
           ),
@@ -380,13 +423,22 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return ListView.builder(
       padding: const EdgeInsets.all(OptiTheme.spacingMd),
       itemCount: assignments.length,
+      // Performance optimizations
+      itemExtent: 100.0, // Approximate height of ScheduleCard
+      cacheExtent: 400.0, // Pre-render more items for smooth scrolling
+      addAutomaticKeepAlives: false, // Don't keep widgets alive when scrolled away
+      addRepaintBoundaries: true, // Add repaint boundaries automatically
+      addSemanticIndexes: false, // Disable for better performance
       itemBuilder: (context, index) {
         final assignment = assignments[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
-          child: _scheduleMode == ScheduleMode.manual
-              ? _buildManualShiftCard(assignment)
-              : _buildAutoShiftCard(assignment),
+        return RepaintBoundary(
+          key: ValueKey('schedule_${assignment.shift.id}_${assignment.employee.id}'),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
+            child: _scheduleMode == ScheduleMode.manual
+                ? _buildManualShiftCard(assignment)
+                : _buildAutoShiftCard(assignment),
+          ),
         );
       },
     );
@@ -440,21 +492,218 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _generateOptimalSchedule() async {
     final provider = context.read<ScheduleProvider>();
     
+    // Check if there are employees and shifts
+    if (provider.employees.isEmpty || provider.availableShifts.isEmpty) {
+      await showThemedDialog(
+        context: context,
+        builder: (context) => Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(OptiTheme.radiusStandard),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header
+                Container(
+                  padding: const EdgeInsets.all(OptiTheme.spacingLg),
+                  decoration: BoxDecoration(
+                    color: OptiTheme.warning.withValues(alpha: 0.1),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(OptiTheme.radiusStandard),
+                      topRight: Radius.circular(OptiTheme.radiusStandard),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: OptiTheme.warning.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.info_outline,
+                            color: OptiTheme.warning,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: OptiTheme.spacingMd),
+                      const Expanded(
+                        child: Text(
+                          'Cannot Generate Schedule',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Content
+                Padding(
+                  padding: const EdgeInsets.all(OptiTheme.spacingLg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'To generate an optimal schedule, you need:',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: OptiTheme.spacingMd),
+                      _buildRequirementItem(
+                        icon: Icons.people_outline,
+                        text: 'At least one employee',
+                        isComplete: provider.employees.isNotEmpty,
+                      ),
+                      const SizedBox(height: OptiTheme.spacingSm),
+                      _buildRequirementItem(
+                        icon: Icons.schedule,
+                        text: 'At least one shift to assign',
+                        isComplete: provider.availableShifts.isNotEmpty,
+                      ),
+                      const SizedBox(height: OptiTheme.spacingLg),
+                      Text(
+                        'Please add employees and create shifts using the buttons below or navigate to the respective screens.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Actions
+                Container(
+                  padding: const EdgeInsets.all(OptiTheme.spacingMd),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: OptiTheme.onSurface.withValues(alpha: 0.1),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (provider.employees.isEmpty)
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            context.go('/employees');
+                          },
+                          icon: const Icon(Icons.person_add),
+                          label: const Text('Add Employees'),
+                        ),
+                      const SizedBox(width: OptiTheme.spacingSm),
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return;  // Exit the method after showing the error dialog
+    }
+    
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Center(
+        child: Container(
+          margin: const EdgeInsets.all(OptiTheme.spacingLg),
+          constraints: const BoxConstraints(maxWidth: 300),
+          decoration: BoxDecoration(
+            color: OptiTheme.surface,
+            borderRadius: BorderRadius.circular(OptiTheme.radiusLg),
+            boxShadow: [
+              BoxShadow(
+                color: OptiTheme.accent.withValues(alpha: 0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(OptiTheme.spacingXl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: OptiTheme.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
+                  ),
+                  child: const Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: OptiTheme.spacingLg),
+                const Text(
+                  'Generating Schedule',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: OptiTheme.spacingSm),
+                Text(
+                  'Optimizing shifts...',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    
     final startDate = _focusedDay.subtract(const Duration(days: 7));
     final endDate = _focusedDay.add(const Duration(days: 14));
     
-    await provider.generateSchedule(
-      startDate: startDate,
-      endDate: endDate,
-    );
-    
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Optimal schedule generated successfully!'),
-          backgroundColor: OptiTheme.success,
-        ),
+    try {
+      await provider.generateSchedule(
+        startDate: startDate,
+        endDate: endDate,
       );
+      
+      if (mounted) {
+        Navigator.pop(context); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Optimal schedule generated successfully!'),
+            backgroundColor: OptiTheme.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Navigator.pop(context); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error generating schedule: ${e.toString()}'),
+            backgroundColor: OptiTheme.error,
+          ),
+        );
+      }
     }
   }
 
@@ -527,18 +776,57 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         ),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
-          padding: const EdgeInsets.all(OptiTheme.spacingLg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'AI Shift Suggestions',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Text(
-                DateFormat('EEEE, MMMM d').format(_selectedDay!),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: OptiTheme.onSurface.withValues(alpha: 0.6),
+              // Header
+              Container(
+                padding: const EdgeInsets.all(OptiTheme.spacingLg),
+                decoration: BoxDecoration(
+                  color: OptiTheme.primary.withValues(alpha: 0.1),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(OptiTheme.radiusStandard),
+                    topRight: Radius.circular(OptiTheme.radiusStandard),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: OptiTheme.primary.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.auto_awesome,
+                          color: OptiTheme.primary,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: OptiTheme.spacingMd),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI Shift Suggestions',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            DateFormat('EEEE, MMMM d').format(_selectedDay!),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: OptiTheme.spacingMd),
@@ -567,13 +855,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ),
                 ),
               ] else ...[
-                Text(
-                  'Unassigned Shifts (${unassignedShifts.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: OptiTheme.spacingLg),
+                  child: Text(
+                    'Unassigned Shifts (${unassignedShifts.length})',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: OptiTheme.spacingSm),
+                const SizedBox(height: OptiTheme.spacingMd),
                 Expanded(
                   child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: OptiTheme.spacingLg),
                     itemCount: unassignedShifts.length,
                     itemBuilder: (context, index) {
                       final shift = unassignedShifts[index];
@@ -583,48 +877,187 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         provider,
                       );
                       
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
-                        child: ExpansionTile(
-                          title: Text(shift.name),
-                          subtitle: Text(
-                            '${DateFormat.jm().format(shift.startTime)} - ${DateFormat.jm().format(shift.endTime)} • ${shift.department}',
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: OptiTheme.spacingMd),
+                        decoration: BoxDecoration(
+                          color: OptiTheme.surface,
+                          borderRadius: BorderRadius.circular(OptiTheme.radiusLg),
+                          border: Border.all(
+                            color: OptiTheme.primary.withValues(alpha: 0.1),
                           ),
-                          children: [
-                            if (suggestedEmployees.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.all(OptiTheme.spacingMd),
-                                child: Text(
-                                  'No available employees match this shift',
-                                  style: TextStyle(fontStyle: FontStyle.italic),
-                                ),
-                              )
-                            else
-                              ...suggestedEmployees.map((emp) => ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: OptiTheme.primary,
-                                  child: Text(
-                                    emp.name.substring(0, 1),
-                                    style: const TextStyle(color: OptiTheme.onPrimary),
-                                  ),
-                                ),
-                                title: Text(emp.name),
-                                subtitle: Text('${emp.role} • ${emp.department}'),
-                                trailing: ElevatedButton(
-                                  onPressed: () {
-                                    provider.assignEmployeeToShift(shift, emp);
-                                    Navigator.pop(context);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Assigned ${emp.name} to ${shift.name}'),
-                                        backgroundColor: OptiTheme.success,
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Assign'),
-                                ),
-                              )),
+                          boxShadow: [
+                            BoxShadow(
+                              color: OptiTheme.accent.withValues(alpha: 0.05),
+                              offset: const Offset(0, 2),
+                              blurRadius: 4,
+                            ),
                           ],
+                        ),
+                        child: Theme(
+                          data: Theme.of(context).copyWith(
+                            dividerColor: Colors.transparent,
+                          ),
+                          child: ExpansionTile(
+                            tilePadding: const EdgeInsets.all(OptiTheme.spacingMd),
+                            childrenPadding: const EdgeInsets.only(
+                              left: OptiTheme.spacingMd,
+                              right: OptiTheme.spacingMd,
+                              bottom: OptiTheme.spacingMd,
+                            ),
+                            leading: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: OptiTheme.primary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.schedule,
+                                  color: OptiTheme.primary,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              shift.name,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: OptiTheme.spacingXs),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.access_time,
+                                    size: 16,
+                                    color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                                  ),
+                                  const SizedBox(width: OptiTheme.spacingXs),
+                                  Text(
+                                    '${DateFormat.jm().format(shift.startTime)} - ${DateFormat.jm().format(shift.endTime)}',
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                  const SizedBox(width: OptiTheme.spacingSm),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: OptiTheme.spacingSm,
+                                      vertical: OptiTheme.spacingXs,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: OptiTheme.accent.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
+                                    ),
+                                    child: Text(
+                                      shift.department,
+                                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                        color: OptiTheme.accent,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            children: [
+                              if (suggestedEmployees.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(OptiTheme.spacingMd),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(OptiTheme.spacingMd),
+                                    decoration: BoxDecoration(
+                                      color: OptiTheme.onSurface.withValues(alpha: 0.05),
+                                      borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline,
+                                          color: OptiTheme.onSurface.withValues(alpha: 0.5),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: OptiTheme.spacingSm),
+                                        const Text(
+                                          'No available employees match this shift',
+                                          style: TextStyle(fontStyle: FontStyle.italic),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                ...suggestedEmployees.map((emp) => Container(
+                                  margin: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
+                                  decoration: BoxDecoration(
+                                    color: OptiTheme.onSurface.withValues(alpha: 0.02),
+                                    borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                                  ),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: OptiTheme.spacingMd,
+                                      vertical: OptiTheme.spacingXs,
+                                    ),
+                                    leading: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: OptiTheme.primary.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          emp.name.split(' ').map((n) => n[0]).take(2).join(),
+                                          style: const TextStyle(
+                                            color: OptiTheme.primary,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    title: Text(
+                                      emp.name,
+                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${emp.role} • ${emp.department}',
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: OptiTheme.onSurface.withValues(alpha: 0.6),
+                                      ),
+                                    ),
+                                    trailing: ElevatedButton(
+                                      onPressed: () {
+                                        provider.assignEmployeeToShift(shift, emp);
+                                        Navigator.pop(context);
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Assigned ${emp.name} to ${shift.name}'),
+                                            backgroundColor: OptiTheme.success,
+                                          ),
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: OptiTheme.primary,
+                                        foregroundColor: OptiTheme.onPrimary,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: OptiTheme.spacingMd,
+                                          vertical: OptiTheme.spacingSm,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(OptiTheme.radiusStandard),
+                                        ),
+                                      ),
+                                      child: const Text('Assign'),
+                                    ),
+                                  ),
+                                )),
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -632,15 +1065,26 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 ),
               ],
               
-              const SizedBox(height: OptiTheme.spacingMd),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
-                  ),
-                ],
+              Container(
+                padding: const EdgeInsets.all(OptiTheme.spacingLg),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OptiTheme.spacingLg,
+                          vertical: OptiTheme.spacingMd,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(OptiTheme.radiusStandard),
+                        ),
+                      ),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -649,6 +1093,43 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
   
+  Widget _buildRequirementItem({
+    required IconData icon,
+    required String text,
+    required bool isComplete,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: isComplete 
+              ? OptiTheme.success.withValues(alpha: 0.1)
+              : OptiTheme.onSurface.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
+          ),
+          child: Center(
+            child: Icon(
+              isComplete ? Icons.check_circle : icon,
+              color: isComplete ? OptiTheme.success : OptiTheme.onSurface.withValues(alpha: 0.5),
+              size: 18,
+            ),
+          ),
+        ),
+        const SizedBox(width: OptiTheme.spacingMd),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 15,
+            color: isComplete ? OptiTheme.onSurface : OptiTheme.onSurface.withValues(alpha: 0.5),
+            decoration: isComplete ? TextDecoration.lineThrough : null,
+          ),
+        ),
+      ],
+    );
+  }
+
   List<Employee> _getSuggestedEmployees(
     Shift shift,
     List<Employee> availableEmployees,
@@ -830,187 +1311,54 @@ class _CustomCalendarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: OptiTheme.surface,
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 8,
-            color: const Color(0xB60F3460).withValues(alpha: 0.15),
-            offset: const Offset(0, 4),
+    return RepaintBoundary(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: OptiTheme.surface,
+          boxShadow: [
+            BoxShadow(
+              blurRadius: 8,
+              color: Color.fromRGBO(15, 52, 96, 0.15),
+              offset: Offset(0, 4),
+            ),
+          ],
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(OptiTheme.radiusXl),
+            bottomRight: Radius.circular(OptiTheme.radiusXl),
           ),
-        ],
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(OptiTheme.radiusXl),
-          bottomRight: Radius.circular(OptiTheme.radiusXl),
+          border: Border.fromBorderSide(BorderSide(
+            color: Color.fromRGBO(15, 52, 96, 0.2),
+            width: 2,
+          )),
         ),
-        border: Border.all(
-          color: const Color(0xB60F3460).withValues(alpha: 0.2),
-          width: 2,
+        child: Column(
+          children: [
+            // Header with month/year and navigation
+            RepaintBoundary(
+              child: _CalendarHeader(
+                focusedDay: focusedDay,
+                onPageChanged: onPageChanged,
+              ),
+            ),
+            
+            // View Toggle and Mode Toggle - same row with spacing
+            RepaintBoundary(
+              child: _CalendarControls(
+                calendarFormat: calendarFormat,
+                scheduleMode: scheduleMode,
+                onFormatChanged: onFormatChanged,
+                onModeChanged: onModeChanged,
+              ),
+            ),
+            
+            // Calendar Grid
+            RepaintBoundary(
+              child: calendarFormat == CalendarFormat.month 
+                ? _buildMonthView() 
+                : _buildWeekView(),
+            ),
+          ],
         ),
-      ),
-      child: Column(
-        children: [
-          // Header with month/year and navigation
-          Padding(
-            padding: const EdgeInsets.all(OptiTheme.spacingMd),
-            child: Row(
-              children: [
-                // Month and Year
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          DateFormat('MMMM').format(focusedDay),
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            color: const Color(0xB60F3460),
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: OptiTheme.spacingSm),
-                      Text(
-                        DateFormat('y').format(focusedDay),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: OptiTheme.onSurface.withValues(alpha: 0.7),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Navigation buttons
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xB60F3460),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () {
-                          final newDate = DateTime(focusedDay.year, focusedDay.month - 1);
-                          onPageChanged(newDate);
-                        },
-                        icon: const Icon(
-                          Icons.chevron_left_rounded,
-                          color: Color(0xB60F3460),
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: OptiTheme.spacingSm),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xB60F3460),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () {
-                          final newDate = DateTime(focusedDay.year, focusedDay.month + 1);
-                          onPageChanged(newDate);
-                        },
-                        icon: const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Color(0xB60F3460),
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          
-          // View Toggle and Mode Toggle - same row with spacing
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              OptiTheme.spacingMd, 
-              0, 
-              OptiTheme.spacingMd, 
-              OptiTheme.spacingMd,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // View Toggle (Week/Month)
-                Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xB60F3460).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-                    border: Border.all(
-                      color: const Color(0xB60F3460).withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _ViewToggleButton(
-                        label: 'Week',
-                        isSelected: calendarFormat == CalendarFormat.week,
-                        onTap: () => onFormatChanged(CalendarFormat.week),
-                      ),
-                      _ViewToggleButton(
-                        label: 'Month',
-                        isSelected: calendarFormat == CalendarFormat.month,
-                        onTap: () => onFormatChanged(CalendarFormat.month),
-                      ),
-                    ],
-                  ),
-                ),
-                // Mode Toggle (Auto/Manual)
-                Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xB60F3460).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-                    border: Border.all(
-                      color: const Color(0xB60F3460).withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _ModeToggleButton(
-                        icon: Icons.auto_awesome,
-                        label: 'Auto',
-                        isSelected: scheduleMode == ScheduleMode.auto,
-                        onTap: () => onModeChanged(ScheduleMode.auto),
-                      ),
-                      _ModeToggleButton(
-                        icon: Icons.edit_calendar,
-                        label: 'Manual',
-                        isSelected: scheduleMode == ScheduleMode.manual,
-                        onTap: () => onModeChanged(ScheduleMode.manual),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          // Calendar Grid
-          if (calendarFormat == CalendarFormat.month) _buildMonthView(),
-          if (calendarFormat == CalendarFormat.week) _buildWeekView(),
-        ],
       ),
     );
   }
@@ -1304,6 +1652,193 @@ class _ViewToggleButton extends StatelessWidget {
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
+      ),
+    );
+  }
+}
+
+// Performance-optimized calendar components
+class _CalendarHeader extends StatelessWidget {
+  final DateTime focusedDay;
+  final Function(DateTime) onPageChanged;
+
+  const _CalendarHeader({
+    required this.focusedDay,
+    required this.onPageChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(OptiTheme.spacingMd),
+      child: Row(
+        children: [
+          // Month and Year
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    DateFormat('MMMM').format(focusedDay),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: const Color(0xB60F3460),
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: OptiTheme.spacingSm),
+                Text(
+                  DateFormat('y').format(focusedDay),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: OptiTheme.onSurface.withValues(alpha: 0.7),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Navigation buttons
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _NavigationButton(
+                icon: Icons.chevron_left_rounded,
+                onPressed: () {
+                  final newDate = DateTime(focusedDay.year, focusedDay.month - 1);
+                  onPageChanged(newDate);
+                },
+              ),
+              const SizedBox(width: OptiTheme.spacingSm),
+              _NavigationButton(
+                icon: Icons.chevron_right_rounded,
+                onPressed: () {
+                  final newDate = DateTime(focusedDay.year, focusedDay.month + 1);
+                  onPageChanged(newDate);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavigationButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _NavigationButton({
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.fromBorderSide(BorderSide(
+          color: Color(0xB60F3460),
+          width: 1.5,
+        )),
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(
+          icon,
+          color: const Color(0xB60F3460),
+          size: 20,
+        ),
+      ),
+    );
+  }
+}
+
+class _CalendarControls extends StatelessWidget {
+  final CalendarFormat calendarFormat;
+  final ScheduleMode scheduleMode;
+  final Function(CalendarFormat) onFormatChanged;
+  final Function(ScheduleMode) onModeChanged;
+
+  const _CalendarControls({
+    required this.calendarFormat,
+    required this.scheduleMode,
+    required this.onFormatChanged,
+    required this.onModeChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        OptiTheme.spacingMd, 
+        0, 
+        OptiTheme.spacingMd, 
+        OptiTheme.spacingMd,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // View Toggle (Week/Month)
+          Container(
+            decoration: const BoxDecoration(
+              color: Color.fromRGBO(15, 52, 96, 0.1),
+              borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+              border: Border.fromBorderSide(BorderSide(
+                color: Color.fromRGBO(15, 52, 96, 0.3),
+                width: 1.5,
+              )),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ViewToggleButton(
+                  label: 'Week',
+                  isSelected: calendarFormat == CalendarFormat.week,
+                  onTap: () => onFormatChanged(CalendarFormat.week),
+                ),
+                _ViewToggleButton(
+                  label: 'Month',
+                  isSelected: calendarFormat == CalendarFormat.month,
+                  onTap: () => onFormatChanged(CalendarFormat.month),
+                ),
+              ],
+            ),
+          ),
+          // Mode Toggle (Auto/Manual)
+          Container(
+            decoration: const BoxDecoration(
+              color: Color.fromRGBO(15, 52, 96, 0.1),
+              borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+              border: Border.fromBorderSide(BorderSide(
+                color: Color.fromRGBO(15, 52, 96, 0.3),
+                width: 1.5,
+              )),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ModeToggleButton(
+                  icon: Icons.auto_awesome,
+                  label: 'Auto',
+                  isSelected: scheduleMode == ScheduleMode.auto,
+                  onTap: () => onModeChanged(ScheduleMode.auto),
+                ),
+                _ModeToggleButton(
+                  icon: Icons.edit_calendar,
+                  label: 'Manual',
+                  isSelected: scheduleMode == ScheduleMode.manual,
+                  onTap: () => onModeChanged(ScheduleMode.manual),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

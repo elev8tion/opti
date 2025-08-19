@@ -42,12 +42,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: OptiTheme.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            context.read<AppStateProvider>().setNavigationIndex(0);
-            context.go('/');
-          },
+        leading: Semantics(
+          label: 'Back to home',
+          hint: 'Navigate back to home screen',
+          button: true,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () {
+              context.read<AppStateProvider>().setNavigationIndex(0);
+              context.go('/');
+            },
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -269,25 +274,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           
           // Edit Button
-          IconButton(
-            onPressed: () {
-              // Navigate to edit profile
-              context.push('/profile/edit');
-            },
-            icon: Container(
-              padding: const EdgeInsets.all(OptiTheme.spacingSm),
-              decoration: BoxDecoration(
-                color: OptiTheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
-                border: Border.all(
-                  color: OptiTheme.primary,
-                  width: 1.5,
+          Semantics(
+            label: 'Edit profile',
+            hint: 'Edit your profile information',
+            button: true,
+            child: IconButton(
+              onPressed: () {
+                // Navigate to edit profile
+                context.push('/profile/edit');
+              },
+              icon: Container(
+                padding: const EdgeInsets.all(OptiTheme.spacingSm),
+                decoration: BoxDecoration(
+                  color: OptiTheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+                  border: Border.all(
+                    color: OptiTheme.primary,
+                    width: 1.5,
+                  ),
                 ),
-              ),
-              child: const Icon(
-                Icons.edit_rounded,
-                color: OptiTheme.primary,
-                size: 20,
+                child: const Icon(
+                  Icons.edit_rounded,
+                  color: OptiTheme.primary,
+                  size: 20,
+                ),
               ),
             ),
           ),
@@ -394,10 +404,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: OptiTheme.onSurface.withValues(alpha: 0.7),
         ),
       ),
-      trailing: CupertinoSwitch(
-        value: value,
-        onChanged: onChanged,
-        activeTrackColor: OptiTheme.primary,
+      trailing: Semantics(
+        label: '$title switch',
+        value: value ? 'On' : 'Off',
+        hint: value ? 'Double tap to turn off' : 'Double tap to turn on',
+        toggled: value,
+        child: CupertinoSwitch(
+          value: value,
+          onChanged: onChanged,
+          activeTrackColor: OptiTheme.primary,
+        ),
       ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: OptiTheme.spacingMd,
@@ -432,7 +448,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           context: context,
           initialTime: _startTime,
         );
-        if (pickedStart != null) {
+        if (pickedStart != null && mounted) {
           final TimeOfDay? pickedEnd = await showTimePicker(
             context: context,
             initialTime: _endTime,

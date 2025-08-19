@@ -206,12 +206,17 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         backgroundColor: OptiTheme.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            context.read<AppStateProvider>().setNavigationIndex(0);
-            context.go('/');
-          },
+        leading: Semantics(
+          label: 'Back to home',
+          hint: 'Navigate back to home screen',
+          button: true,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () {
+              context.read<AppStateProvider>().setNavigationIndex(0);
+              context.go('/');
+            },
+          ),
         ),
         actions: [
           Padding(
@@ -243,27 +248,37 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 ),
               ],
             ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Search employees...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          setState(() {
-                            _searchController.clear();
-                            _searchQuery = '';
-                          });
-                        },
-                      )
-                    : null,
+            child: Semantics(
+              label: 'Search employees',
+              hint: 'Enter text to search for employees by name, email, or role',
+              textField: true,
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: 'Search employees...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? Semantics(
+                          label: 'Clear search',
+                          hint: 'Clear the search field',
+                          button: true,
+                          child: IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              setState(() {
+                                _searchController.clear();
+                                _searchQuery = '';
+                              });
+                            },
+                          ),
+                        )
+                      : null,
+                ),
               ),
             ),
           ),
@@ -276,37 +291,52 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: OptiTheme.spacingMd),
                   children: [
-                    _FilterChip(
-                      label: 'Department',
-                      value: _selectedDepartment ?? 'All',
-                      options: _departments,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedDepartment = value == 'All' ? null : value;
-                        });
-                      },
+                    Semantics(
+                      label: 'Department filter',
+                      hint: 'Filter employees by department. Current selection: ${_selectedDepartment ?? 'All'}',
+                      button: true,
+                      child: _FilterChip(
+                        label: 'Department',
+                        value: _selectedDepartment ?? 'All',
+                        options: _departments,
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedDepartment = value == 'All' ? null : value;
+                          });
+                        },
+                      ),
                     ),
                     const SizedBox(width: OptiTheme.spacingSm),
-                    _FilterChip(
-                      label: 'Role',
-                      value: _selectedRole ?? 'All',
-                      options: _roles,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedRole = value == 'All' ? null : value;
-                        });
-                      },
+                    Semantics(
+                      label: 'Role filter',
+                      hint: 'Filter employees by role. Current selection: ${_selectedRole ?? 'All'}',
+                      button: true,
+                      child: _FilterChip(
+                        label: 'Role',
+                        value: _selectedRole ?? 'All',
+                        options: _roles,
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedRole = value == 'All' ? null : value;
+                          });
+                        },
+                      ),
                     ),
                     const SizedBox(width: OptiTheme.spacingSm),
-                    _FilterChip(
-                      label: 'Availability',
-                      value: _selectedAvailability ?? 'All',
-                      options: _availabilityOptions,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedAvailability = value == 'All' ? null : value;
-                        });
-                      },
+                    Semantics(
+                      label: 'Availability filter',
+                      hint: 'Filter employees by availability. Current selection: ${_selectedAvailability ?? 'All'}',
+                      button: true,
+                      child: _FilterChip(
+                        label: 'Availability',
+                        value: _selectedAvailability ?? 'All',
+                        options: _availabilityOptions,
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedAvailability = value == 'All' ? null : value;
+                          });
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -315,102 +345,115 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             // Employee List
             Expanded(
               child: employees.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 64,
-                            color: OptiTheme.onSurface.withValues(alpha: 0.3),
-                          ),
-                          const SizedBox(height: OptiTheme.spacingMd),
-                          Text(
-                            'No employees found',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: OptiTheme.onSurface.withValues(alpha: 0.6),
-                                ),
-                          ),
-                          const SizedBox(height: OptiTheme.spacingXs),
-                          Text(
-                            'Try adjusting your filters',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: OptiTheme.onSurface.withValues(alpha: 0.4),
-                                ),
-                          ),
-                        ],
-                      ),
+                  ? const Center(
+                      child: _EmptyEmployeesState(),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(OptiTheme.spacingMd),
-                      itemCount: employees.length,
-                      itemBuilder: (context, index) {
-                        final employee = employees[index];
-                        return _EmployeeCard(
-                          employee: employee,
-                          availability: _getEmployeeAvailability(employee),
-                          availabilityColor: _getAvailabilityColor(
-                            _getEmployeeAvailability(employee),
-                          ),
-                          onTap: () => _showEmployeeDetails(context, employee),
-                        );
-                      },
+                  : _OptimizedEmployeesList(
+                      employees: employees,
+                      onEmployeeTap: _showEmployeeDetails,
+                      getAvailability: _getEmployeeAvailability,
+                      getAvailabilityColor: _getAvailabilityColor,
                     ),
             ),
           ],
         ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: appState.currentNavigationIndex,
-        onDestinationSelected: (index) {
-          appState.setNavigationIndex(index);
-          switch (index) {
-            case 0:
-              context.go('/');
-              break;
-            case 1:
-              context.go('/schedule');
-              break;
-            case 2:
-              context.go('/employees');
-              break;
-            case 3:
-              context.go('/chat');
-              break;
-          }
-        },
-        indicatorColor: const Color(0xB60F3460),
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: OptiTheme.surface,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: 'Schedule',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Employees',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline),
-            selectedIcon: Icon(Icons.chat_bubble),
-            label: 'AI Chat',
-          ),
-        ],
+      bottomNavigationBar: Semantics(
+        label: 'Main navigation',
+        hint: 'Navigation bar with ${appState.currentNavigationIndex == 0 ? "Home" : appState.currentNavigationIndex == 1 ? "Schedule" : appState.currentNavigationIndex == 2 ? "Employees" : "AI Chat"} selected',
+        child: NavigationBar(
+          selectedIndex: appState.currentNavigationIndex,
+          onDestinationSelected: (index) {
+            appState.setNavigationIndex(index);
+            switch (index) {
+              case 0:
+                context.go('/');
+                break;
+              case 1:
+                context.go('/schedule');
+                break;
+              case 2:
+                context.go('/employees');
+                break;
+              case 3:
+                context.go('/chat');
+                break;
+            }
+          },
+          indicatorColor: const Color(0xB60F3460),
+          surfaceTintColor: Colors.transparent,
+          backgroundColor: OptiTheme.surface,
+          destinations: [
+            NavigationDestination(
+              icon: Semantics(
+                label: 'Home tab',
+                hint: 'Navigate to home screen',
+                excludeSemantics: true,
+                child: const Icon(Icons.home_outlined),
+              ),
+              selectedIcon: Semantics(
+                label: 'Home tab selected',
+                excludeSemantics: true,
+                child: const Icon(Icons.home),
+              ),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Semantics(
+                label: 'Schedule tab',
+                hint: 'Navigate to schedule screen',
+                excludeSemantics: true,
+                child: const Icon(Icons.calendar_today_outlined),
+              ),
+              selectedIcon: Semantics(
+                label: 'Schedule tab selected',
+                excludeSemantics: true,
+                child: const Icon(Icons.calendar_today),
+              ),
+              label: 'Schedule',
+            ),
+            NavigationDestination(
+              icon: Semantics(
+                label: 'Employees tab',
+                hint: 'Navigate to employees screen',
+                excludeSemantics: true,
+                child: const Icon(Icons.people_outline),
+              ),
+              selectedIcon: Semantics(
+                label: 'Employees tab selected',
+                excludeSemantics: true,
+                child: const Icon(Icons.people),
+              ),
+              label: 'Employees',
+            ),
+            NavigationDestination(
+              icon: Semantics(
+                label: 'AI Chat tab',
+                hint: 'Navigate to AI assistant chat',
+                excludeSemantics: true,
+                child: const Icon(Icons.chat_bubble_outline),
+              ),
+              selectedIcon: Semantics(
+                label: 'AI Chat tab selected',
+                excludeSemantics: true,
+                child: const Icon(Icons.chat_bubble),
+              ),
+              label: 'AI Chat',
+            ),
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addNewEmployee,
-        backgroundColor: const Color(0xB60F3460),
-        shape: const CircleBorder(),
-        child: const Icon(
-          Icons.add,
-          color: OptiTheme.surface,
+      floatingActionButton: Semantics(
+        label: 'Add new employee',
+        hint: 'Tap to open dialog to add a new employee',
+        button: true,
+        child: FloatingActionButton(
+          onPressed: _addNewEmployee,
+          backgroundColor: const Color(0xB60F3460),
+          shape: const CircleBorder(),
+          child: const Icon(
+            Icons.add,
+            color: OptiTheme.surface,
+          ),
         ),
       ),
     );
@@ -537,14 +580,19 @@ class _FilterOptionsSheet extends StatelessWidget {
           ...options.map((option) => ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(option),
-                leading: Radio<String>(
-                  value: option,
-                  groupValue: selectedValue,
-                  onChanged: (value) {
-                    onSelected(value!);
-                    Navigator.pop(context);
-                  },
-                  activeColor: OptiTheme.primary,
+                leading: Semantics(
+                  label: 'Select $option',
+                  hint: option == selectedValue ? 'Currently selected' : 'Tap to select this option',
+                  button: true,
+                  child: Radio<String>(
+                    value: option,
+                    groupValue: selectedValue,
+                    onChanged: (value) {
+                      onSelected(value!);
+                      Navigator.pop(context);
+                    },
+                    activeColor: OptiTheme.primary,
+                  ),
                 ),
                 onTap: () {
                   onSelected(option);
@@ -553,170 +601,6 @@ class _FilterOptionsSheet extends StatelessWidget {
               )),
           const SizedBox(height: OptiTheme.spacingMd),
         ],
-      ),
-    );
-  }
-}
-
-class _EmployeeCard extends StatelessWidget {
-  final Employee employee;
-  final String availability;
-  final Color availabilityColor;
-  final VoidCallback onTap;
-
-  const _EmployeeCard({
-    required this.employee,
-    required this.availability,
-    required this.availabilityColor,
-    required this.onTap,
-  });
-
-  String _getInitials(String name) {
-    final parts = name.split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
-      child: Material(
-        color: OptiTheme.surface,
-        borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-          child: Container(
-            padding: const EdgeInsets.all(OptiTheme.spacingMd),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: OptiTheme.onSurface.withValues(alpha: 0.1),
-                width: 1.5,
-              ),
-              borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-            ),
-            child: Row(
-              children: [
-                // Avatar
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: OptiTheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
-                    border: Border.all(
-                      color: OptiTheme.primary.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      _getInitials(employee.name),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: OptiTheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: OptiTheme.spacingMd),
-                // Employee Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        employee.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      const SizedBox(height: OptiTheme.spacingXs),
-                      Text(
-                        '${employee.role} • ${employee.department}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: OptiTheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                      ),
-                      const SizedBox(height: OptiTheme.spacingSm),
-                      // Skills tags
-                      Wrap(
-                        spacing: OptiTheme.spacingXs,
-                        runSpacing: OptiTheme.spacingXs,
-                        children: employee.skills.take(3).map((skill) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: OptiTheme.spacingSm,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xB60F3460).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
-                            ),
-                            child: Text(
-                              skill.replaceAll('_', ' '),
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: OptiTheme.primary,
-                                  ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-                // Availability Status
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OptiTheme.spacingSm,
-                        vertical: OptiTheme.spacingXs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: availabilityColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
-                        border: Border.all(
-                          color: availabilityColor.withValues(alpha: 0.3),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: availabilityColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: OptiTheme.spacingXs),
-                          Text(
-                            availability,
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: availabilityColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: OptiTheme.spacingSm),
-                    Icon(
-                      Icons.chevron_right,
-                      color: OptiTheme.onSurface.withValues(alpha: 0.3),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -812,31 +696,41 @@ class _EmployeeDetailsSheet extends StatelessWidget {
                       ),
                     ),
                     // Action Buttons
-                    IconButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        showThemedDialog(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (context) => EditEmployeeDialog(employee: employee),
-                        );
-                      },
-                      icon: const Icon(Icons.edit_outlined),
-                      style: IconButton.styleFrom(
-                        backgroundColor: OptiTheme.primary.withValues(alpha: 0.1),
-                        foregroundColor: OptiTheme.primary,
+                    Semantics(
+                      label: 'Edit employee',
+                      hint: 'Edit ${employee.name} details',
+                      button: true,
+                      child: IconButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          showThemedDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (context) => EditEmployeeDialog(employee: employee),
+                          );
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        style: IconButton.styleFrom(
+                          backgroundColor: OptiTheme.primary.withValues(alpha: 0.1),
+                          foregroundColor: OptiTheme.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: OptiTheme.spacingSm),
-                    IconButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _EmployeesScreenState.showDeleteConfirmation(context, employee);
-                      },
-                      icon: const Icon(Icons.delete_outline),
-                      style: IconButton.styleFrom(
-                        backgroundColor: OptiTheme.error.withValues(alpha: 0.1),
-                        foregroundColor: OptiTheme.error,
+                    Semantics(
+                      label: 'Delete employee',
+                      hint: 'Delete ${employee.name} from the system',
+                      button: true,
+                      child: IconButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _EmployeesScreenState.showDeleteConfirmation(context, employee);
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                        style: IconButton.styleFrom(
+                          backgroundColor: OptiTheme.error.withValues(alpha: 0.1),
+                          foregroundColor: OptiTheme.error,
+                        ),
                       ),
                     ),
                   ],
@@ -1058,6 +952,310 @@ class _InfoRow extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
               textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Performance-optimized widgets
+class _EmptyEmployeesState extends StatelessWidget {
+  const _EmptyEmployeesState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.people_outline,
+          size: 64,
+          color: OptiTheme.onSurface.withValues(alpha: 0.3),
+        ),
+        const SizedBox(height: OptiTheme.spacingMd),
+        Text(
+          'No employees found',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: OptiTheme.onSurface.withValues(alpha: 0.6),
+              ),
+        ),
+        const SizedBox(height: OptiTheme.spacingXs),
+        Text(
+          'Try adjusting your filters',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: OptiTheme.onSurface.withValues(alpha: 0.4),
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OptimizedEmployeesList extends StatelessWidget {
+  final List<Employee> employees;
+  final Function(BuildContext, Employee) onEmployeeTap;
+  final String Function(Employee) getAvailability;
+  final Color Function(String) getAvailabilityColor;
+
+  const _OptimizedEmployeesList({
+    required this.employees,
+    required this.onEmployeeTap,
+    required this.getAvailability,
+    required this.getAvailabilityColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(OptiTheme.spacingMd),
+      itemCount: employees.length,
+      // Performance optimization: set itemExtent for consistent height
+      itemExtent: 120.0, // Approximate height of _EmployeeCard
+      // Performance optimization: add cacheExtent to pre-render more items
+      cacheExtent: 300.0,
+      // Performance optimization: disable accessibility for performance if not needed
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
+      addSemanticIndexes: false,
+      itemBuilder: (context, index) {
+        return _OptimizedEmployeeCard(
+          key: ValueKey(employees[index].id), // Use stable keys for better performance
+          employee: employees[index],
+          availability: getAvailability(employees[index]),
+          availabilityColor: getAvailabilityColor(
+            getAvailability(employees[index]),
+          ),
+          onTap: () => onEmployeeTap(context, employees[index]),
+        );
+      },
+    );
+  }
+}
+
+class _OptimizedEmployeeCard extends StatelessWidget {
+  final Employee employee;
+  final String availability;
+  final Color availabilityColor;
+  final VoidCallback onTap;
+
+  const _OptimizedEmployeeCard({
+    required super.key,
+    required this.employee,
+    required this.availability,
+    required this.availabilityColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Semantics(
+        label: 'Employee ${employee.name}',
+        hint: '${employee.role} in ${employee.department}. Tap to view details',
+        button: true,
+        child: _EmployeeCardContent(
+          employee: employee,
+          availability: availability,
+          availabilityColor: availabilityColor,
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmployeeCardContent extends StatelessWidget {
+  final Employee employee;
+  final String availability;
+  final Color availabilityColor;
+  final VoidCallback onTap;
+
+  const _EmployeeCardContent({
+    required this.employee,
+    required this.availability,
+    required this.availabilityColor,
+    required this.onTap,
+  });
+
+  String _getInitials(String name) {
+    final parts = name.split(' ');
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = _getInitials(employee.name);
+    
+    return Padding(
+      padding: const EdgeInsets.only(bottom: OptiTheme.spacingSm),
+      child: Material(
+        color: OptiTheme.surface,
+        borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
+          child: Container(
+            padding: const EdgeInsets.all(OptiTheme.spacingMd),
+            decoration: const BoxDecoration(
+              border: Border.fromBorderSide(BorderSide(
+                color: Color.fromRGBO(33, 33, 33, 0.1),
+                width: 1.5,
+              )),
+              borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+            ),
+            child: Row(
+              children: [
+                // Avatar - optimized with const decoration
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: Color.fromRGBO(15, 52, 96, 0.1),
+                    borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusRound)),
+                    border: Border.fromBorderSide(BorderSide(
+                      color: Color.fromRGBO(15, 52, 96, 0.3),
+                      width: 1.5,
+                    )),
+                  ),
+                  child: Center(
+                    child: Text(
+                      initials,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: OptiTheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: OptiTheme.spacingMd),
+                // Employee Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        employee.name,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      const SizedBox(height: OptiTheme.spacingXs),
+                      Text(
+                        '${employee.role} • ${employee.department}',
+                        style: const TextStyle(
+                          color: Color.fromRGBO(33, 33, 33, 0.6),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: OptiTheme.spacingSm),
+                      // Skills tags - limit to 3 for performance
+                      _SkillsTags(skills: employee.skills.take(3).toList()),
+                    ],
+                  ),
+                ),
+                // Availability Status
+                Column(
+                  children: [
+                    _AvailabilityChip(
+                      availability: availability,
+                      availabilityColor: availabilityColor,
+                    ),
+                    const SizedBox(height: OptiTheme.spacingSm),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: Color.fromRGBO(33, 33, 33, 0.3),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SkillsTags extends StatelessWidget {
+  final List<String> skills;
+
+  const _SkillsTags({required this.skills});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: OptiTheme.spacingXs,
+      runSpacing: OptiTheme.spacingXs,
+      children: skills.map((skill) {
+        return Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: OptiTheme.spacingSm,
+            vertical: 2,
+          ),
+          decoration: const BoxDecoration(
+            color: Color.fromRGBO(15, 52, 96, 0.1),
+            borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusRound)),
+          ),
+          child: Text(
+            skill.replaceAll('_', ' '),
+            style: const TextStyle(
+              color: OptiTheme.primary,
+              fontSize: 10,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _AvailabilityChip extends StatelessWidget {
+  final String availability;
+  final Color availabilityColor;
+
+  const _AvailabilityChip({
+    required this.availability,
+    required this.availabilityColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: OptiTheme.spacingSm,
+        vertical: OptiTheme.spacingXs,
+      ),
+      decoration: BoxDecoration(
+        color: availabilityColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
+        border: Border.all(
+          color: availabilityColor.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: availabilityColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: OptiTheme.spacingXs),
+          Text(
+            availability,
+            style: TextStyle(
+              color: availabilityColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 10,
             ),
           ),
         ],

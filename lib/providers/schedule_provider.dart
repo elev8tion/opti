@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/employee.dart';
 import '../models/shift.dart';
 import '../models/schedule_constraints.dart';
@@ -8,6 +9,7 @@ import '../services/ai_assistant_service.dart';
 class ScheduleProvider extends ChangeNotifier {
   final GeneticScheduler _geneticScheduler = GeneticScheduler();
   final AIAssistantService _aiAssistant = AIAssistantService();
+  final _supabase = Supabase.instance.client;
   
   Schedule? _currentSchedule;
   List<Shift> _availableShifts = [];
@@ -15,6 +17,11 @@ class ScheduleProvider extends ChangeNotifier {
   ScheduleConstraints _constraints = const ScheduleConstraints();
   bool _isGenerating = false;
   Map<String, dynamic>? _lastAnalysis;
+  
+  ScheduleProvider() {
+    // Load data from Supabase when provider is created
+    loadDataFromSupabase();
+  }
   
   Schedule? get currentSchedule => _currentSchedule;
   List<Shift> get availableShifts => _availableShifts;
@@ -46,7 +53,7 @@ class ScheduleProvider extends ChangeNotifier {
       
       notifyListeners();
     } catch (e) {
-      print('Error generating schedule: $e');
+      debugPrint('Error generating schedule: $e');
     } finally {
       _isGenerating = false;
       notifyListeners();
@@ -101,9 +108,32 @@ class ScheduleProvider extends ChangeNotifier {
     }
   }
   
-  void addEmployee(Employee employee) {
-    _employees.add(employee);
-    notifyListeners();
+  void addEmployee(Employee employee) async {
+    try {
+      // Save to Supabase
+      await _supabase
+          .from('employees')
+          .insert({
+            'id': employee.id,
+            'name': employee.name,
+            'email': employee.email,
+            'phone': employee.phone,
+            'hourly_rate': employee.hourlyRate,
+            'skills': employee.skills,
+            'preferred_shifts': employee.preferredShifts,
+            'max_hours_per_week': employee.maxHoursPerWeek,
+            'role': employee.role,
+            'department': employee.department,
+            'join_date': employee.joinDate.toIso8601String(),
+            'profile_image_url': employee.profileImageUrl,
+          });
+      
+      // Add to local list
+      _employees.add(employee);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error adding employee to Supabase: $e');
+    }
   }
   
   void updateEmployee(Employee updatedEmployee) {
@@ -192,87 +222,59 @@ class ScheduleProvider extends ChangeNotifier {
     notifyListeners();
   }
   
-  Future<void> loadMockData() async {
-    _employees = [
-      Employee(
-        id: '1',
-        name: 'Sarah Johnson',
-        email: 'sarah@example.com',
-        phone: '555-0101',
-        hourlyRate: 22.50,
-        skills: const ['customer_service', 'cashier', 'management'],
-        preferredShifts: const ['morning', 'afternoon'],
-        role: 'Shift Manager',
-        department: 'Front Desk',
-        joinDate: DateTime(2022, 3, 15),
-      ),
-      Employee(
-        id: '2',
-        name: 'Mike Chen',
-        email: 'mike@example.com',
-        phone: '555-0102',
-        hourlyRate: 18.00,
-        skills: const ['customer_service', 'inventory'],
-        preferredShifts: const ['afternoon', 'evening'],
-        role: 'Sales Associate',
-        department: 'Sales',
-        joinDate: DateTime(2023, 1, 10),
-      ),
-      Employee(
-        id: '3',
-        name: 'Emily Rodriguez',
-        email: 'emily@example.com',
-        phone: '555-0103',
-        hourlyRate: 19.50,
-        skills: const ['customer_service', 'cashier'],
-        preferredShifts: const ['morning'],
-        role: 'Cashier',
-        department: 'Front Desk',
-        joinDate: DateTime(2022, 11, 20),
-      ),
-    ];
-    
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    
+  void clearAllData() {
+    _employees = [];
     _availableShifts = [];
-    for (int i = 0; i < 7; i++) {
-      final date = today.add(Duration(days: i));
-      
-      _availableShifts.addAll([
-        Shift(
-          id: 'shift_${i}_1',
-          name: 'Morning Shift',
-          startTime: date.add(const Duration(hours: 6)),
-          endTime: date.add(const Duration(hours: 14)),
-          type: 'morning',
-          requiredSkills: const ['customer_service'],
-          location: 'Main Store',
-          department: 'Front Desk',
-        ),
-        Shift(
-          id: 'shift_${i}_2',
-          name: 'Afternoon Shift',
-          startTime: date.add(const Duration(hours: 14)),
-          endTime: date.add(const Duration(hours: 22)),
-          type: 'afternoon',
-          requiredSkills: const ['customer_service'],
-          location: 'Main Store',
-          department: 'Sales',
-        ),
-        Shift(
-          id: 'shift_${i}_3',
-          name: 'Evening Shift',
-          startTime: date.add(const Duration(hours: 16)),
-          endTime: date.add(const Duration(hours: 24)),
-          type: 'evening',
-          requiredSkills: const ['cashier'],
-          location: 'Main Store',
-          department: 'Front Desk',
-        ),
-      ]);
-    }
-    
+    _currentSchedule = null;
+    _lastAnalysis = null;
     notifyListeners();
   }
+  
+  Future<void> loadDataFromSupabase() async {
+    try {
+      
+      // Load employees
+      final employeesResponse = await _supabase
+          .from('employees')
+          .select()
+          .eq('is_active', true);
+      
+      _employees = (employeesResponse as List).map((data) => Employee(
+        id: data['id'],
+        name: data['name'],
+        email: data['email'],
+        phone: data['phone'],
+        hourlyRate: (data['hourly_rate'] as num).toDouble(),
+        skills: List<String>.from(data['skills'] ?? []),
+        preferredShifts: List<String>.from(data['preferred_shifts'] ?? []),
+        maxHoursPerWeek: data['max_hours_per_week'] ?? 40,
+        role: data['role'],
+        department: data['department'],
+        joinDate: DateTime.parse(data['join_date']),
+        profileImageUrl: data['profile_image_url'],
+      )).toList();
+      
+      // Load shifts
+      final shiftsResponse = await _supabase
+          .from('shifts')
+          .select()
+          .gte('start_time', DateTime.now().toIso8601String());
+      
+      _availableShifts = (shiftsResponse as List).map((data) => Shift(
+        id: data['id'],
+        name: data['name'],
+        startTime: DateTime.parse(data['start_time']),
+        endTime: DateTime.parse(data['end_time']),
+        type: data['type'],
+        requiredSkills: List<String>.from(data['required_skills'] ?? []),
+        location: data['location'],
+        department: data['department'],
+      )).toList();
+      
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading data from Supabase: $e');
+    }
+  }
+  
 }

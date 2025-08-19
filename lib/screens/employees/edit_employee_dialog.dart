@@ -31,7 +31,7 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
   late List<String> _selectedPreferredShifts;
   bool _isLoading = false;
   
-  List<String> _departments = ['Front Desk', 'Sales', 'Management', 'Maintenance', 'Warehouse', 'Customer Service'];
+  final List<String> _departments = ['Front Desk', 'Sales', 'Management', 'Maintenance'];
   final List<String> _roles = ['Cashier', 'Sales Associate', 'Shift Manager', 'Assistant Manager'];
   final List<String> _availableSkills = [
     'Customer Service',
@@ -131,9 +131,9 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
             // Header
             Container(
               padding: const EdgeInsets.all(OptiTheme.spacingMd),
-              decoration: BoxDecoration(
-                color: const Color(0xB60F3460),
-                borderRadius: const BorderRadius.only(
+              decoration: const BoxDecoration(
+                color: Color(0xB60F3460),
+                borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(OptiTheme.radiusXl),
                   topRight: Radius.circular(OptiTheme.radiusXl),
                 ),
@@ -153,16 +153,9 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
                     ),
                   ),
                   const Spacer(),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: Icon(Icons.close, color: OptiTheme.onPrimary, size: 20),
-                      ),
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: OptiTheme.onPrimary),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -252,34 +245,14 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
                           labelText: 'Department',
                           prefixIcon: Icon(Icons.business),
                         ),
-                        items: [
-                          ..._departments.map((dept) => DropdownMenuItem(
+                        items: _departments.map((dept) {
+                          return DropdownMenuItem(
                             value: dept,
                             child: Text(dept),
-                          )),
-                          const DropdownMenuItem(
-                            value: 'new',
-                            child: Row(
-                              children: [
-                                Icon(Icons.add, size: 16),
-                                SizedBox(width: 4),
-                                Text('Add New Department'),
-                              ],
-                            ),
-                          ),
-                        ],
-                        onChanged: (value) async {
-                          if (value == 'new') {
-                            final newDept = await _showAddDepartmentDialog();
-                            if (newDept != null && newDept.isNotEmpty) {
-                              setState(() {
-                                _departments.add(newDept);
-                                _selectedDepartment = newDept;
-                              });
-                            }
-                          } else if (value != null) {
-                            setState(() => _selectedDepartment = value);
-                          }
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedDepartment = value!);
                         },
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
@@ -310,7 +283,7 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
                               controller: _hourlyRateController,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: const InputDecoration(
-                                labelText: 'Hourly',
+                                labelText: 'Hourly Rate',
                                 prefixIcon: Icon(Icons.attach_money),
                               ),
                               inputFormatters: [
@@ -334,7 +307,7 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
                               controller: _maxHoursController,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Max H',
+                                labelText: 'Max Hours/Week',
                                 prefixIcon: Icon(Icons.schedule),
                               ),
                               inputFormatters: [
@@ -469,53 +442,6 @@ class _EditEmployeeDialogState extends State<EditEmployeeDialog> {
             ),
           ],
         ),
-      ),
-    );
-  }
-  
-  Future<String?> _showAddDepartmentDialog() async {
-    final controller = TextEditingController();
-    
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add New Department'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Department Name',
-            hintText: 'e.g., Kitchen, Human Resources',
-          ),
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          onSubmitted: (value) {
-            final dept = value.trim();
-            if (dept.isNotEmpty) {
-              Navigator.pop(context, dept);
-            }
-          },
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OptiTheme.radiusStandard),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final dept = controller.text.trim();
-              if (dept.isNotEmpty) {
-                Navigator.pop(context, dept);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xB60F3460),
-            ),
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
   }

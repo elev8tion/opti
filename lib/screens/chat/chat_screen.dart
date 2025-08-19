@@ -234,131 +234,78 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildQuickActions() {
-    final actions = [
+    const actions = [
       'Generate next week\'s schedule',
       'Show coverage gaps',
       'Optimize labor costs',
       'Check conflicts',
     ];
 
-    return Container(
-      height: 44,
-      margin: const EdgeInsets.symmetric(horizontal: OptiTheme.spacingMd),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: actions.length,
-        separatorBuilder: (context, index) => const SizedBox(width: OptiTheme.spacingSm),
-        itemBuilder: (context, index) {
-          return ActionChip(
-            label: Text(actions[index]),
-            onPressed: () => _handleQuickAction(actions[index]),
-            backgroundColor: OptiTheme.primary.withOpacity(0.1),
-            labelStyle: const TextStyle(
-              color: OptiTheme.primary,
-              fontWeight: FontWeight.w500,
-            ),
-            side: const BorderSide(
-              color: OptiTheme.primary,
-              width: 1.5,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-            ),
-          );
-        },
+    return RepaintBoundary(
+      child: Container(
+        height: 44,
+        margin: const EdgeInsets.symmetric(horizontal: OptiTheme.spacingMd),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: actions.length,
+          // Performance optimizations for horizontal list
+          cacheExtent: 200.0,
+          addAutomaticKeepAlives: false,
+          addRepaintBoundaries: true,
+          addSemanticIndexes: false,
+          separatorBuilder: (context, index) => const SizedBox(width: OptiTheme.spacingSm),
+          itemBuilder: (context, index) {
+            return _QuickActionChip(
+              key: ValueKey('quick_action_$index'),
+              text: actions[index],
+              onPressed: () => _handleQuickAction(actions[index]),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildScheduleCard(Schedule schedule) {
-    return Container(
-      margin: const EdgeInsets.all(OptiTheme.spacingMd),
-      padding: const EdgeInsets.all(OptiTheme.spacingMd),
-      decoration: BoxDecoration(
-        color: OptiTheme.surface,
-        borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-        border: Border.all(
-          color: OptiTheme.onSurface.withOpacity(0.1),
-          width: 1.5,
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.all(OptiTheme.spacingMd),
+        padding: const EdgeInsets.all(OptiTheme.spacingMd),
+        decoration: const BoxDecoration(
+          color: OptiTheme.surface,
+          borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+          border: Border.fromBorderSide(BorderSide(
+            color: Color.fromRGBO(33, 33, 33, 0.1),
+            width: 1.5,
+          )),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(OptiTheme.spacingSm),
-                decoration: BoxDecoration(
-                  color: OptiTheme.primary.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.calendar_month,
-                  color: OptiTheme.primary,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: OptiTheme.spacingSm),
-              Text(
-                'Generated Schedule',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: OptiTheme.spacingMd),
-          _buildScheduleInfo('Period', 
-            '${_formatDate(schedule.startDate)} - ${_formatDate(schedule.endDate)}'),
-          const SizedBox(height: OptiTheme.spacingSm),
-          _buildScheduleInfo('Total Shifts', '${schedule.assignments.length}'),
-          const SizedBox(height: OptiTheme.spacingSm),
-          _buildScheduleInfo('Employees Scheduled', 
-            '${schedule.assignments.map((a) => a.employee.id).toSet().length}'),
-          const SizedBox(height: OptiTheme.spacingMd),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/schedule-details');
-              },
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(
-                  color: OptiTheme.primary,
-                  width: 1.5,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
-                ),
-              ),
-              child: const Text('View Full Schedule'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _ScheduleCardHeader(),
+            const SizedBox(height: OptiTheme.spacingMd),
+            _ScheduleInfo(
+              label: 'Period',
+              value: '${_formatDate(schedule.startDate)} - ${_formatDate(schedule.endDate)}',
             ),
-          ),
-        ],
+            const SizedBox(height: OptiTheme.spacingSm),
+            _ScheduleInfo(
+              label: 'Total Shifts',
+              value: '${schedule.assignments.length}',
+            ),
+            const SizedBox(height: OptiTheme.spacingSm),
+            _ScheduleInfo(
+              label: 'Employees Scheduled',
+              value: '${schedule.assignments.map((a) => a.employee.id).toSet().length}',
+            ),
+            const SizedBox(height: OptiTheme.spacingMd),
+            const _ViewScheduleButton(),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildScheduleInfo(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: OptiTheme.onSurface.withOpacity(0.6),
-          ),
-        ),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
 
   String _formatDate(DateTime date) {
     final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
@@ -385,12 +332,17 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: OptiTheme.surface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new),
-          onPressed: () {
-            context.read<AppStateProvider>().setNavigationIndex(0);
-            context.go('/');
-          },
+        leading: Semantics(
+          label: 'Back to home',
+          hint: 'Navigate back to home screen',
+          button: true,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new),
+            onPressed: () {
+              context.read<AppStateProvider>().setNavigationIndex(0);
+              context.go('/');
+            },
+          ),
         ),
       ),
       body: SafeArea(
@@ -409,14 +361,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 theme: DefaultChatTheme(
                   backgroundColor: OptiTheme.background,
                   primaryColor: OptiTheme.primary,
-                  secondaryColor: OptiTheme.primary.withOpacity(0.1),
+                  secondaryColor: OptiTheme.primary.withValues(alpha: 0.1),
                   inputBackgroundColor: OptiTheme.surface,
                   inputBorderRadius: BorderRadius.circular(OptiTheme.radiusXl),
                   inputContainerDecoration: BoxDecoration(
                     color: OptiTheme.surface,
                     borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
                     border: Border.all(
-                      color: OptiTheme.onSurface.withOpacity(0.1),
+                      color: OptiTheme.onSurface.withValues(alpha: 0.1),
                       width: 1.5,
                     ),
                   ),
@@ -478,7 +430,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: OptiTheme.surface,
                     border: Border(
                       top: BorderSide(
-                        color: OptiTheme.onSurface.withOpacity(0.1),
+                        color: OptiTheme.onSurface.withValues(alpha: 0.1),
                         width: 1,
                       ),
                     ),
@@ -491,59 +443,76 @@ class _ChatScreenState extends State<ChatScreen> {
                             color: OptiTheme.background,
                             borderRadius: BorderRadius.circular(OptiTheme.radiusXl),
                             border: Border.all(
-                              color: OptiTheme.onSurface.withOpacity(0.1),
+                              color: OptiTheme.onSurface.withValues(alpha: 0.1),
                               width: 1.5,
                             ),
                           ),
                           child: Row(
                             children: [
                               Expanded(
-                                child: TextField(
-                                  decoration: InputDecoration(
-                                    hintText: _isListening 
-                                        ? 'Listening...' 
-                                        : 'Type a message...',
-                                    border: InputBorder.none,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: OptiTheme.spacingMd,
-                                      vertical: OptiTheme.spacingSm,
+                                child: Semantics(
+                                  label: _isListening ? 'Voice input active' : 'Message input field',
+                                  hint: _isListening ? 'Currently listening for voice input' : 'Type your message to the AI assistant',
+                                  textField: true,
+                                  child: TextField(
+                                    decoration: InputDecoration(
+                                      hintText: _isListening 
+                                          ? 'Listening...' 
+                                          : 'Type a message...',
+                                      border: InputBorder.none,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: OptiTheme.spacingMd,
+                                        vertical: OptiTheme.spacingSm,
+                                      ),
                                     ),
+                                    onSubmitted: (text) {
+                                      if (text.trim().isNotEmpty) {
+                                        _handleSendPressed(types.PartialText(text: text));
+                                      }
+                                    },
                                   ),
-                                  onSubmitted: (text) {
-                                    if (text.trim().isNotEmpty) {
-                                      _handleSendPressed(types.PartialText(text: text));
-                                    }
-                                  },
                                 ),
                               ),
-                              IconButton(
-                                icon: Icon(
-                                  _isListening ? Icons.mic : Icons.mic_none,
-                                  color: _isListening 
-                                      ? OptiTheme.error 
-                                      : OptiTheme.onSurface.withOpacity(0.6),
+                              Semantics(
+                                label: _isListening ? 'Stop voice input' : 'Start voice input',
+                                hint: _isListening 
+                                    ? 'Tap to stop recording your voice message' 
+                                    : 'Tap to start voice input for your message',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    _isListening ? Icons.mic : Icons.mic_none,
+                                    color: _isListening 
+                                        ? OptiTheme.error 
+                                        : OptiTheme.onSurface.withValues(alpha: 0.6),
+                                  ),
+                                  onPressed: _startListening,
                                 ),
-                                onPressed: _startListening,
                               ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(width: OptiTheme.spacingSm),
-                      Container(
-                        decoration: const BoxDecoration(
-                          color: Color(0xB60F3460),
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: const Icon(
-                            Icons.send,
-                            color: OptiTheme.onPrimary,
-                            size: 20,
+                      Semantics(
+                        label: 'Send message',
+                        hint: 'Send your message to the AI assistant',
+                        button: true,
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            color: Color(0xB60F3460),
+                            shape: BoxShape.circle,
                           ),
-                          onPressed: () {
-                            // Send button is handled by the text field submission
-                          },
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.send,
+                              color: OptiTheme.onPrimary,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              // Send button is handled by the text field submission
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -565,5 +534,135 @@ class _ChatScreenState extends State<ChatScreen> {
       debugPrint('Error stopping speech: $e');
     }
     super.dispose();
+  }
+}
+
+// Performance-optimized chat widgets
+class _QuickActionChip extends StatelessWidget {
+  final String text;
+  final VoidCallback onPressed;
+
+  const _QuickActionChip({
+    required super.key,
+    required this.text,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Quick action: $text',
+      hint: 'Tap to send this message to AI assistant',
+      button: true,
+      child: ActionChip(
+        label: Text(text),
+        onPressed: onPressed,
+        backgroundColor: const Color.fromRGBO(15, 52, 96, 0.1),
+        labelStyle: const TextStyle(
+          color: OptiTheme.primary,
+          fontWeight: FontWeight.w500,
+        ),
+        side: const BorderSide(
+          color: OptiTheme.primary,
+          width: 1.5,
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScheduleCardHeader extends StatelessWidget {
+  const _ScheduleCardHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(OptiTheme.spacingSm),
+          decoration: const BoxDecoration(
+            color: Color.fromRGBO(15, 52, 96, 0.1),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.calendar_month,
+            color: OptiTheme.primary,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: OptiTheme.spacingSm),
+        Text(
+          'Generated Schedule',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScheduleInfo extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ScheduleInfo({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: const Color.fromRGBO(33, 33, 33, 0.6),
+          ),
+        ),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ViewScheduleButton extends StatelessWidget {
+  const _ViewScheduleButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Semantics(
+        label: 'View full schedule',
+        hint: 'Navigate to detailed schedule view',
+        button: true,
+        child: OutlinedButton(
+          onPressed: () {
+            Navigator.pushNamed(context, '/schedule-details');
+          },
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(
+              color: OptiTheme.primary,
+              width: 1.5,
+            ),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusXl)),
+            ),
+          ),
+          child: const Text('View Full Schedule'),
+        ),
+      ),
+    );
   }
 }

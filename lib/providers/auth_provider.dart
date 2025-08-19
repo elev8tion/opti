@@ -85,7 +85,7 @@ class AuthProvider extends ChangeNotifier {
       
       _currentUser = Employee.fromJson(response);
     } catch (e) {
-      print('Error loading user data: $e');
+      debugPrint('Error loading user data: $e');
     }
   }
   
@@ -95,7 +95,7 @@ class AuthProvider extends ChangeNotifier {
           .from('employees')
           .insert(user.toJson());
     } catch (e) {
-      print('Error saving user to database: $e');
+      debugPrint('Error saving user to database: $e');
     }
   }
   

@@ -13,116 +13,193 @@ class ScheduleCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: _ScheduleCardContent(assignment: assignment),
+    );
+  }
+}
+
+class _ScheduleCardContent extends StatelessWidget {
+  final ShiftAssignment assignment;
+  
+  const _ScheduleCardContent({
+    required this.assignment,
+  });
+  
+  @override
+  Widget build(BuildContext context) {
     final timeFormat = DateFormat('h:mm a');
     final shift = assignment.shift;
     final employee = assignment.employee;
     
+    // Pre-compute expensive operations
+    final startTimeFormatted = timeFormat.format(shift.startTime);
+    final endTimeFormatted = timeFormat.format(shift.endTime);
+    final employeeInitials = employee.name.split(' ').map((n) => n[0]).take(2).join();
+    
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: OptiTheme.surface,
-        borderRadius: BorderRadius.circular(OptiTheme.radiusLg),
-        border: Border.all(
-          color: OptiTheme.primary.withValues(alpha: 0.1),
-        ),
+        borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusLg)),
+        border: Border.fromBorderSide(BorderSide(
+          color: Color.fromRGBO(15, 52, 96, 0.1),
+        )),
         boxShadow: [
           BoxShadow(
-            color: OptiTheme.accent.withValues(alpha: 0.05),
-            offset: const Offset(0, 2),
+            color: Color.fromRGBO(15, 52, 96, 0.05),
+            offset: Offset(0, 2),
             blurRadius: 4,
           ),
         ],
       ),
-      child: InkWell(
-        onTap: () {
-          showModalBottomSheet(
-            context: context,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(OptiTheme.radiusXl),
-              ),
-            ),
-            builder: (context) => _ShiftDetailsBottomSheet(
-              assignment: assignment,
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(OptiTheme.radiusLg),
-        child: Padding(
-          padding: const EdgeInsets.all(OptiTheme.spacingMd),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: OptiTheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(OptiTheme.radiusMd),
+      child: Semantics(
+        button: true,
+        label: 'Shift for ${employee.name} from $startTimeFormatted to $endTimeFormatted',
+        hint: 'Tap to view shift details',
+        child: InkWell(
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(OptiTheme.radiusXl),
                 ),
-                child: Center(
-                  child: Text(
-                    employee.name.split(' ').map((n) => n[0]).take(2).join(),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: OptiTheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+              ),
+              builder: (context) => _ShiftDetailsBottomSheet(
+                assignment: assignment,
+              ),
+            );
+          },
+          borderRadius: const BorderRadius.all(Radius.circular(OptiTheme.radiusLg)),
+          child: Padding(
+            padding: const EdgeInsets.all(OptiTheme.spacingMd),
+            child: Row(
+              children: [
+                _EmployeeAvatar(
+                  initials: employeeInitials,
+                ),
+                const SizedBox(width: OptiTheme.spacingMd),
+                Expanded(
+                  child: _ShiftInfo(
+                    employeeName: employee.name,
+                    startTime: startTimeFormatted,
+                    endTime: endTimeFormatted,
+                    department: shift.department,
                   ),
                 ),
-              ),
-              const SizedBox(width: OptiTheme.spacingMd),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      employee.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: OptiTheme.spacingXs),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.access_time,
-                          size: 16,
-                          color: OptiTheme.onSurface.withValues(alpha: 0.6),
-                        ),
-                        const SizedBox(width: OptiTheme.spacingXs),
-                        Text(
-                          '${timeFormat.format(shift.startTime)} - ${timeFormat.format(shift.endTime)}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: OptiTheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        const SizedBox(width: OptiTheme.spacingMd),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OptiTheme.spacingSm,
-                            vertical: OptiTheme.spacingXs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: OptiTheme.accent.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(OptiTheme.radiusRound),
-                          ),
-                          child: Text(
-                            shift.department,
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: OptiTheme.accent,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                const Icon(
+                  Icons.chevron_right,
+                  color: Color.fromRGBO(33, 33, 33, 0.4),
                 ),
-              ),
-              Icon(
-                Icons.chevron_right,
-                color: OptiTheme.onSurface.withValues(alpha: 0.4),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmployeeAvatar extends StatelessWidget {
+  final String initials;
+  
+  const _EmployeeAvatar({
+    required this.initials,
+  });
+  
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: const BoxDecoration(
+        color: Color.fromRGBO(15, 52, 96, 0.1),
+        borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusMd)),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: OptiTheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShiftInfo extends StatelessWidget {
+  final String employeeName;
+  final String startTime;
+  final String endTime;
+  final String department;
+  
+  const _ShiftInfo({
+    required this.employeeName,
+    required this.startTime,
+    required this.endTime,
+    required this.department,
+  });
+  
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          employeeName,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: OptiTheme.spacingXs),
+        Row(
+          children: [
+            const Icon(
+              Icons.access_time,
+              size: 16,
+              color: Color.fromRGBO(33, 33, 33, 0.6),
+            ),
+            const SizedBox(width: OptiTheme.spacingXs),
+            Text(
+              '$startTime - $endTime',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: const Color.fromRGBO(33, 33, 33, 0.6),
+              ),
+            ),
+            const SizedBox(width: OptiTheme.spacingMd),
+            _DepartmentChip(department: department),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _DepartmentChip extends StatelessWidget {
+  final String department;
+  
+  const _DepartmentChip({
+    required this.department,
+  });
+  
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: OptiTheme.spacingSm,
+        vertical: OptiTheme.spacingXs,
+      ),
+      decoration: const BoxDecoration(
+        color: Color.fromRGBO(15, 52, 96, 0.1),
+        borderRadius: BorderRadius.all(Radius.circular(OptiTheme.radiusRound)),
+      ),
+      child: Text(
+        department,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: OptiTheme.accent,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

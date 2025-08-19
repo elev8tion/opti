@@ -27,7 +27,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   final List<String> _selectedPreferredShifts = [];
   bool _isLoading = false;
   
-  List<String> _departments = ['Front Desk', 'Sales', 'Management', 'Maintenance', 'Warehouse', 'Customer Service'];
+  final List<String> _departments = ['Front Desk', 'Sales', 'Management', 'Maintenance'];
   final List<String> _roles = ['Cashier', 'Sales Associate', 'Shift Manager', 'Assistant Manager'];
   final List<String> _availableSkills = [
     'Customer Service',
@@ -116,9 +116,9 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
             // Header
             Container(
               padding: const EdgeInsets.all(OptiTheme.spacingMd),
-              decoration: BoxDecoration(
-                color: const Color(0xB60F3460),
-                borderRadius: const BorderRadius.only(
+              decoration: const BoxDecoration(
+                color: Color(0xB60F3460),
+                borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(OptiTheme.radiusXl),
                   topRight: Radius.circular(OptiTheme.radiusXl),
                 ),
@@ -138,15 +138,13 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                     ),
                   ),
                   const Spacer(),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: Icon(Icons.close, color: OptiTheme.onPrimary, size: 20),
-                      ),
+                  Semantics(
+                    label: 'Close dialog',
+                    hint: 'Close the add employee dialog',
+                    button: true,
+                    child: IconButton(
+                      icon: const Icon(Icons.close, color: OptiTheme.onPrimary),
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
                 ],
@@ -171,53 +169,68 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name',
-                          prefixIcon: Icon(Icons.person_outline),
+                      Semantics(
+                        label: 'Full name input field',
+                        hint: 'Enter the employee full name',
+                        textField: true,
+                        child: TextFormField(
+                          controller: _nameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Full Name',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Name is required';
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Name is required';
-                          }
-                          return null;
-                        },
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.email_outlined),
+                      Semantics(
+                        label: 'Email input field',
+                        hint: 'Enter the employee email address',
+                        textField: true,
+                        child: TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            prefixIcon: Icon(Icons.email_outlined),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Email is required';
+                            }
+                            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                              return 'Please enter a valid email';
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Email is required';
-                          }
-                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                            return 'Please enter a valid email';
-                          }
-                          return null;
-                        },
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
-                      TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone Number',
-                          prefixIcon: Icon(Icons.phone_outlined),
+                      Semantics(
+                        label: 'Phone number input field',
+                        hint: 'Enter the employee phone number',
+                        textField: true,
+                        child: TextFormField(
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            labelText: 'Phone Number',
+                            prefixIcon: Icon(Icons.phone_outlined),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Phone number is required';
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Phone number is required';
-                          }
-                          return null;
-                        },
                       ),
                       const SizedBox(height: OptiTheme.spacingLg),
                       
@@ -230,61 +243,51 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
-                      DropdownButtonFormField<String>(
-                        value: _selectedDepartment,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Department',
-                          prefixIcon: Icon(Icons.business),
-                        ),
-                        items: [
-                          ..._departments.map((dept) => DropdownMenuItem(
-                            value: dept,
-                            child: Text(dept),
-                          )),
-                          const DropdownMenuItem(
-                            value: 'new',
-                            child: Row(
-                              children: [
-                                Icon(Icons.add, size: 16),
-                                SizedBox(width: 4),
-                                Text('Add New Department'),
-                              ],
-                            ),
+                      Semantics(
+                        label: 'Department selection dropdown',
+                        hint: 'Select employee department. Current selection: $_selectedDepartment',
+                        button: true,
+                        child: DropdownButtonFormField<String>(
+                          value: _selectedDepartment,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Department',
+                            prefixIcon: Icon(Icons.business),
                           ),
-                        ],
-                        onChanged: (value) async {
-                          if (value == 'new') {
-                            final newDept = await _showAddDepartmentDialog();
-                            if (newDept != null && newDept.isNotEmpty) {
-                              setState(() {
-                                _departments.add(newDept);
-                                _selectedDepartment = newDept;
-                              });
-                            }
-                          } else if (value != null) {
-                            setState(() => _selectedDepartment = value);
-                          }
-                        },
+                          items: _departments.map((dept) {
+                            return DropdownMenuItem(
+                              value: dept,
+                              child: Text(dept),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            setState(() => _selectedDepartment = value!);
+                          },
+                        ),
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
-                      DropdownButtonFormField<String>(
-                        value: _selectedRole,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Role',
-                          prefixIcon: Icon(Icons.work_outline),
+                      Semantics(
+                        label: 'Role selection dropdown',
+                        hint: 'Select employee role. Current selection: $_selectedRole',
+                        button: true,
+                        child: DropdownButtonFormField<String>(
+                          value: _selectedRole,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Role',
+                            prefixIcon: Icon(Icons.work_outline),
+                          ),
+                          items: _roles.map((role) {
+                            return DropdownMenuItem(
+                              value: role,
+                              child: Text(role),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            setState(() => _selectedRole = value!);
+                          },
                         ),
-                        items: _roles.map((role) {
-                          return DropdownMenuItem(
-                            value: role,
-                            child: Text(role),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() => _selectedRole = value!);
-                        },
                       ),
                       const SizedBox(height: OptiTheme.spacingMd),
                       
@@ -295,7 +298,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                               controller: _hourlyRateController,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: const InputDecoration(
-                                labelText: 'Hourly',
+                                labelText: 'Hourly Rate',
                                 prefixIcon: Icon(Icons.attach_money),
                               ),
                               inputFormatters: [
@@ -319,7 +322,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                               controller: _maxHoursController,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
-                                labelText: 'Max H',
+                                labelText: 'Max Hours/Week',
                                 prefixIcon: Icon(Icons.schedule),
                               ),
                               inputFormatters: [
@@ -354,22 +357,28 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                         runSpacing: OptiTheme.spacingSm,
                         children: _availableSkills.map((skill) {
                           final isSelected = _selectedSkills.contains(skill);
-                          return FilterChip(
-                            label: Text(skill),
+                          return Semantics(
+                            label: '$skill skill',
+                            hint: isSelected ? 'Selected. Tap to deselect' : 'Not selected. Tap to select',
+                            button: true,
                             selected: isSelected,
-                            onSelected: (selected) {
-                              setState(() {
-                                if (selected) {
-                                  _selectedSkills.add(skill);
-                                } else {
-                                  _selectedSkills.remove(skill);
-                                }
-                              });
-                            },
-                            selectedColor: const Color(0xB60F3460),
-                            checkmarkColor: OptiTheme.onPrimary,
-                            labelStyle: TextStyle(
-                              color: isSelected ? OptiTheme.onPrimary : OptiTheme.onSurface,
+                            child: FilterChip(
+                              label: Text(skill),
+                              selected: isSelected,
+                              onSelected: (selected) {
+                                setState(() {
+                                  if (selected) {
+                                    _selectedSkills.add(skill);
+                                  } else {
+                                    _selectedSkills.remove(skill);
+                                  }
+                                });
+                              },
+                              selectedColor: const Color(0xB60F3460),
+                              checkmarkColor: OptiTheme.onPrimary,
+                              labelStyle: TextStyle(
+                                color: isSelected ? OptiTheme.onPrimary : OptiTheme.onSurface,
+                              ),
                             ),
                           );
                         }).toList(),
@@ -389,22 +398,28 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
                         runSpacing: OptiTheme.spacingSm,
                         children: _shiftTypes.map((shift) {
                           final isSelected = _selectedPreferredShifts.contains(shift);
-                          return FilterChip(
-                            label: Text(shift),
+                          return Semantics(
+                            label: '$shift shift preference',
+                            hint: isSelected ? 'Selected. Tap to deselect' : 'Not selected. Tap to select',
+                            button: true,
                             selected: isSelected,
-                            onSelected: (selected) {
-                              setState(() {
-                                if (selected) {
-                                  _selectedPreferredShifts.add(shift);
-                                } else {
-                                  _selectedPreferredShifts.remove(shift);
-                                }
-                              });
-                            },
-                            selectedColor: const Color(0xB60F3460),
-                            checkmarkColor: OptiTheme.onPrimary,
-                            labelStyle: TextStyle(
-                              color: isSelected ? OptiTheme.onPrimary : OptiTheme.onSurface,
+                            child: FilterChip(
+                              label: Text(shift),
+                              selected: isSelected,
+                              onSelected: (selected) {
+                                setState(() {
+                                  if (selected) {
+                                    _selectedPreferredShifts.add(shift);
+                                  } else {
+                                    _selectedPreferredShifts.remove(shift);
+                                  }
+                                });
+                              },
+                              selectedColor: const Color(0xB60F3460),
+                              checkmarkColor: OptiTheme.onPrimary,
+                              labelStyle: TextStyle(
+                                color: isSelected ? OptiTheme.onPrimary : OptiTheme.onSurface,
+                              ),
                             ),
                           );
                         }).toList(),
@@ -428,79 +443,44 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(
-                    onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                  Semantics(
+                    label: 'Cancel',
+                    hint: 'Cancel adding employee and close dialog',
+                    button: true,
+                    enabled: !_isLoading,
+                    child: TextButton(
+                      onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
                   ),
                   const SizedBox(width: OptiTheme.spacingSm),
-                  ElevatedButton(
-                    onPressed: _isLoading ? null : _addEmployee,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xB60F3460),
+                  Semantics(
+                    label: _isLoading ? 'Adding employee' : 'Add employee button',
+                    hint: _isLoading ? 'Please wait while adding employee' : 'Add the employee with entered information',
+                    button: true,
+                    enabled: !_isLoading,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _addEmployee,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xB60F3460),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(OptiTheme.onPrimary),
+                              ),
+                            )
+                          : const Text('Add Employee'),
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(OptiTheme.onPrimary),
-                            ),
-                          )
-                        : const Text('Add Employee'),
                   ),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-  
-  Future<String?> _showAddDepartmentDialog() async {
-    final controller = TextEditingController();
-    
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add New Department'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Department Name',
-            hintText: 'e.g., Kitchen, Human Resources',
-          ),
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          onSubmitted: (value) {
-            final dept = value.trim();
-            if (dept.isNotEmpty) {
-              Navigator.pop(context, dept);
-            }
-          },
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OptiTheme.radiusStandard),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final dept = controller.text.trim();
-              if (dept.isNotEmpty) {
-                Navigator.pop(context, dept);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xB60F3460),
-            ),
-            child: const Text('Add'),
-          ),
-        ],
       ),
     );
   }

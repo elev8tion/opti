@@ -20,9 +20,27 @@ class GeneticScheduler {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    // Guard against empty data
+    if (employees.isEmpty || shifts.isEmpty) {
+      return Schedule(
+        startDate: startDate,
+        endDate: endDate,
+        assignments: const [],
+      );
+    }
+    
     List<Schedule> population = _initializePopulation(
       employees, shifts, constraints, startDate, endDate
     );
+    
+    // Guard against empty population
+    if (population.isEmpty) {
+      return Schedule(
+        startDate: startDate,
+        endDate: endDate,
+        assignments: const [],
+      );
+    }
     
     Schedule bestSchedule = population.first;
     double bestFitness = _calculateFitness(bestSchedule, constraints);

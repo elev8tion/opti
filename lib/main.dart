@@ -96,6 +96,24 @@ class OptiApp extends StatelessWidget {
           Locale('fr'),
         ],
         debugShowCheckedModeBanner: false,
+        // Performance optimizations
+        restorationScopeId: 'app',
+        shortcuts: const <LogicalKeySet, Intent>{}, // Disable default shortcuts for better performance
+        actions: const <Type, Action<Intent>>{}, // Disable default actions for better performance
+        // Additional performance optimizations
+        builder: (context, child) {
+          return MediaQuery(
+            // Disable accessibility features that can affect performance if not needed
+            data: MediaQuery.of(context).copyWith(
+              // Keep default accessibility settings but optimize text scaling
+              textScaler: MediaQuery.of(context).textScaler.clamp(
+                minScaleFactor: 0.8,
+                maxScaleFactor: 1.3,
+              ),
+            ),
+            child: child!,
+          );
+        },
       ),
     );
   }
